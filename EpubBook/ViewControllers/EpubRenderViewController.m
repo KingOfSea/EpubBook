@@ -12,6 +12,7 @@ NSString * const EpubMarkChoosed = @"EpubMarkChoosed";
 
 @interface EpubRenderViewController ()<UIGestureRecognizerDelegate>{
     EpubPage *_epubPage;
+    EpubPage *_rightPage;
     EpubBookModel *_bookModel;
     EpubView *_epubView;
 }
@@ -28,8 +29,15 @@ NSString * const EpubMarkChoosed = @"EpubMarkChoosed";
 @implementation EpubRenderViewController
 
 - (instancetype)initWithEpubPage:(EpubPage *)epubPage EpubBookModel:(EpubBookModel *)bookModel{
+    return [self initWithEpubPage:epubPage rightPage:nil EpubBookModel:bookModel];
+}
+
+- (instancetype)initWithEpubPage:(EpubPage *)epubPage
+                       rightPage:(EpubPage *)rightPage
+                   EpubBookModel:(EpubBookModel *)bookModel{
     if (self = [super init]) {
         _epubPage = epubPage;
+        _rightPage = rightPage;
         _bookModel = bookModel;
     }
     return self;
@@ -44,18 +52,21 @@ NSString * const EpubMarkChoosed = @"EpubMarkChoosed";
 
 - (void)addEpubView:(NSSet *)objects{
     EpubView *epubView = [[EpubView alloc]initWithFrame:self.view.bounds];
+    // 旋转、折叠屏展开后文字视图跟着页面一起缩放
+    epubView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     epubView.epubPage = _epubPage;
+    epubView.rightPage = _rightPage;
     [self.view addSubview:epubView];
     _epubView = epubView;
-    
-    
+
+
     __weak typeof(self) weakSelf = self;
     [_epubView longPressDoing:^(CFRange range, EpubView *epubView) {
         [epubView drawBottomLineWithRange:range];
     } done:^(CFRange range, EpubView *epubView) {
         [EpubViewModel setSelectedRangeWithRange:CFRangeTransferToNSRange(range)
                                       mindModels:weakSelf.relativeMindModels
-                                        epubPage:weakSelf.epubPage
+                                        epubPage:epubView.activePage ?: weakSelf.epubPage
                                    epubBookModel:weakSelf.bookModel];
     }];
     [_epubView setSingleClick:^BOOL(NSInteger index, EpubView *epubView) {
@@ -116,11 +127,11 @@ NSString * const EpubMarkChoosed = @"EpubMarkChoosed";
 
 - (void)addNotis{
     __weak typeof(self) weakSelf = self;
-    [[NSNotificationCenter defaultCenter] addObserverForName:EpubMindViewColorChanged object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification * _Nonnull note) {
+    [self epub_addObserverForName:EpubMindViewColorChanged usingBlock:^(NSNotification * _Nonnull note) {
         [weakSelf.epubView setNeedsDisplay];
     }];
     
-    [NSNotificationCenter addObserverForName:EpubDataBaseMarkTableDelete usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:EpubDataBaseMarkTableDelete usingBlock:^(NSNotification *note) {
         __strong typeof(weakSelf) strongSelf = weakSelf;
         NSInteger indexStart = strongSelf.epubPage.range.location;
         NSInteger indexEnd = strongSelf.epubPage.range.location+strongSelf.epubPage.range.length-1;
@@ -140,7 +151,7 @@ NSString * const EpubMarkChoosed = @"EpubMarkChoosed";
             }
         }
     }];
-    [NSNotificationCenter addObserverForName:EpubDataBaseMarkTableUpdate usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:EpubDataBaseMarkTableUpdate usingBlock:^(NSNotification *note) {
         
         NSInteger indexStart = weakSelf.epubPage.range.location;
         NSInteger indexEnd = weakSelf.epubPage.range.location+weakSelf.epubPage.range.length-1;

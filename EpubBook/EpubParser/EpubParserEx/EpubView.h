@@ -5,6 +5,13 @@
 @interface EpubView : UIView
 
 @property (nonatomic, strong) EpubPage *epubPage;
+/// 宽屏时右边那一页；窄屏时为 nil。坐标系和 epubPage 一样，绘制时整体右移一栏
+@property (nonatomic, strong) EpubPage *rightPage;
+/// 当前手势落在哪一页上（左页或右页），长按选词时用
+@property (nonatomic, strong, readonly) EpubPage *activePage;
+
+/// 屏幕上是否按左右两页排（和当前布局一致）
+- (BOOL)isSpreadLayout;
 
 /**
  根据返回的index，判断EpubView是否可以响应单击

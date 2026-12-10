@@ -141,7 +141,7 @@ static EpubDataBase * sharedInstance;
                             book_lasttime,
                             book_isdownload
                             ];
-        if (![self isExistedWithDataBase:db Table:table_mark]){
+        if (![self isExistedWithDataBase:db Table:table_book]){
             [db executeUpdate:sqlStr];
         }
 //        [self reloadDownloadTableWithDataBase:db];
@@ -161,8 +161,8 @@ static EpubDataBase * sharedInstance;
         NSData *fileData = [NSData dataWithContentsOfFile:filePath];
         if (!fileData.length||!isDownloaded) {
             [[NSFileManager defaultManager]removeItemAtPath:filePath error:nil];
-            NSString * query = [NSString stringWithFormat:@"UPDATE %@ SET %@ = '0' WHERE %@ = '%@'",table_book,book_isdownload,book_id,bookId];
-            [db executeUpdate:query];
+            NSString * query = [NSString stringWithFormat:@"UPDATE %@ SET %@ = '0' WHERE %@ = ?",table_book,book_isdownload,book_id];
+            [db executeUpdate:query withArgumentsInArray:@[EpubValidString(bookId)]];
         }
     }
     [rs close];
@@ -200,8 +200,8 @@ static EpubDataBase * sharedInstance;
 //监测数据库中需要的表是否已经存在
 - (BOOL)isExistedWithDataBase:(FMDatabase *)db Table:(NSString *)table{
     BOOL isExisted = NO;
-    NSString *existsSql = [NSString stringWithFormat:@"select count(name) as countNum from sqlite_master where type ='table' and name = '%@'", table];
-    FMResultSet *rs = [db executeQuery:existsSql];
+    NSString *existsSql = @"select count(name) as countNum from sqlite_master where type ='table' and name = ?";
+    FMResultSet *rs = [db executeQuery:existsSql withArgumentsInArray:@[EpubValidString(table)]];
     isExisted = ([rs next]&&[rs intForColumn:@"countNum"]==1)?YES:NO;//intForColumn 获取整形字段的信息
     [rs close];
     return isExisted;
@@ -216,8 +216,8 @@ static EpubDataBase * sharedInstance;
         //判断有无重复任务
         NSString *bookId = bookModel.bookId;
         
-        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = '%@'",table_book,book_id,bookId];
-        FMResultSet * rs = [db executeQuery:query];
+        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = ?",table_book,book_id];
+        FMResultSet * rs = [db executeQuery:query withArgumentsInArray:@[EpubValidString(bookId)]];
         if (![rs next]) {
             //没有的话，插入
             result = [db executeUpdate:sql values:bookModel.sqlValues error:nil];
@@ -236,8 +236,8 @@ static EpubDataBase * sharedInstance;
         //判断有无重复任务
         NSString *markId = markModel.markId;
         
-        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = '%@' AND %@ = '%@'",table_mark,book_id,markId,user_id,GetUserInfo(USER_ID)];
-        FMResultSet * rs = [db executeQuery:query];
+        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = ? AND %@ = ?",table_mark,mark_id,user_id];
+        FMResultSet * rs = [db executeQuery:query withArgumentsInArray:@[EpubValidString(markId),GetUserInfo(USER_ID)]];
         if (![rs next]) {
             //没有的话，插入
             result = [db executeUpdate:sql values:markModel.sqlValues error:nil];
@@ -255,11 +255,9 @@ static EpubDataBase * sharedInstance;
     __block BOOL result = NO;
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
         
-        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = '%@'",table_book,book_id,bookModel.bookId];
-        
         //删除表中的数据
-        query = [NSString stringWithFormat:@"DELETE FROM %@ WHERE %@ = '%@'",table_book,book_id,bookModel.bookId];
-        result = [db executeUpdate:query];
+        NSString * query = [NSString stringWithFormat:@"DELETE FROM %@ WHERE %@ = ?",table_book,book_id];
+        result = [db executeUpdate:query withArgumentsInArray:@[EpubValidString(bookModel.bookId)]];
         
     }];
     return result;
@@ -271,8 +269,8 @@ static EpubDataBase * sharedInstance;
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
         
         //删除表中的数据
-        NSString *query = [NSString stringWithFormat:@"DELETE FROM %@ WHERE %@ = '%@' AND %@ = '%@'",table_mark,mark_id,markModel.markId,user_id,GetUserInfo(USER_ID)];
-        result = [db executeUpdate:query];
+        NSString *query = [NSString stringWithFormat:@"DELETE FROM %@ WHERE %@ = ? AND %@ = ?",table_mark,mark_id,user_id];
+        result = [db executeUpdate:query withArgumentsInArray:@[EpubValidString(markModel.markId),GetUserInfo(USER_ID)]];
     }];
     if (result) {
         [[NSNotificationCenter defaultCenter] postNotificationName:EpubDataBaseMarkTableDelete object:nil userInfo:@{@"MarkModel":markModel}];
@@ -284,18 +282,26 @@ static EpubDataBase * sharedInstance;
     __block BOOL result = NO;
     EpubDataBase *dataBase = [self dateBase];
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
-        NSString * query = [NSString stringWithFormat:@"UPDATE %@ SET %@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@' WHERE %@ = '%@'",
+        NSString * query = [NSString stringWithFormat:@"UPDATE %@ SET %@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ? WHERE %@ = ?",
                             table_book,
-                            book_curchap,EpubStringFromInteger(bookModel.currentChapter),
-                            book_name,EpubValidString(bookModel.bookName),
-                            book_isbuy,EpubStringFromBool(bookModel.isBuy),
-                            book_curindex,EpubStringFromInteger(bookModel.currentIndex),
-                            book_freechaps,EpubStringFromInteger(bookModel.freeChapNum),
-                            book_lasttime,bookModel.lastTime,
-                            book_isdownload,EpubStringFromBool(bookModel.isDownloaded),
-                            book_id,bookModel.bookId
+                            book_curchap,
+                            book_name,
+                            book_isbuy,
+                            book_curindex,
+                            book_freechaps,
+                            book_lasttime,
+                            book_isdownload,
+                            book_id
                             ];
-        result = [db executeUpdate:query];
+        NSArray *arguments = @[EpubStringFromInteger(bookModel.currentChapter),
+                               EpubValidString(bookModel.bookName),
+                               EpubStringFromBool(bookModel.isBuy),
+                               EpubStringFromInteger(bookModel.currentIndex),
+                               EpubStringFromInteger(bookModel.freeChapNum),
+                               EpubValidString(bookModel.lastTime),
+                               EpubStringFromBool(bookModel.isDownloaded),
+                               EpubValidString(bookModel.bookId)];
+        result = [db executeUpdate:query withArgumentsInArray:arguments];
     }];
     if (result) {
         [[NSNotificationCenter defaultCenter] postNotificationName:EpubDataBaseBookTableUpdate object:nil userInfo:@{@"CurrentChapter":@(bookModel.currentChapter)}];
@@ -308,22 +314,33 @@ static EpubDataBase * sharedInstance;
     markModel.timeStamp = [[NSDate date] timeIntervalSince1970];
     EpubDataBase *dataBase = [self dateBase];
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
-        NSString * query = [NSString stringWithFormat:@"UPDATE %@ SET %@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@',%@ = '%@' WHERE %@ = '%@'",
+        //用参数绑定，笔记内容里有单引号等字符也能正确保存
+        NSString * query = [NSString stringWithFormat:@"UPDATE %@ SET %@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ?,%@ = ? WHERE %@ = ?",
                             table_mark,
-                            user_name,markModel.userName,
-                            book_id,markModel.bookId,
-//                            book_name,markModel.bookName,
-                            chapter_id,markModel.chapterId,
-                            chapter_paragraph,EpubStringFromInteger(markModel.paragraph),
-                            index_start,EpubStringFromInteger(markModel.indexStart),
-                            index_end,EpubStringFromInteger(markModel.indexEnd),
-                            mark_content,markModel.markContent,
-                            mark_info,markModel.markInfo,
-                            mark_type,EpubStringFromInteger(markModel.markType),
-                            mark_timeStamp,EpubStringFromDouble(markModel.timeStamp),
-                            mark_id,markModel.markId
+                            user_name,
+                            book_id,
+                            chapter_id,
+                            chapter_paragraph,
+                            index_start,
+                            index_end,
+                            mark_content,
+                            mark_info,
+                            mark_type,
+                            mark_timeStamp,
+                            mark_id
                             ];
-        result = [db executeUpdate:query];
+        NSArray *arguments = @[EpubValidString(markModel.userName),
+                               EpubValidString(markModel.bookId),
+                               EpubValidString(markModel.chapterId),
+                               EpubStringFromInteger(markModel.paragraph),
+                               EpubStringFromInteger(markModel.indexStart),
+                               EpubStringFromInteger(markModel.indexEnd),
+                               EpubValidString(markModel.markContent),
+                               EpubValidString(markModel.markInfo),
+                               EpubStringFromInteger(markModel.markType),
+                               EpubStringFromDouble(markModel.timeStamp),
+                               EpubValidString(markModel.markId)];
+        result = [db executeUpdate:query withArgumentsInArray:arguments];
     }];
     if (result) {
         [[NSNotificationCenter defaultCenter] postNotificationName:EpubDataBaseMarkTableUpdate object:nil userInfo:@{@"MarkModel":markModel}];
@@ -362,9 +379,9 @@ static EpubDataBase * sharedInstance;
     EpubDataBase *dataBase = [self dateBase];
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
         
-        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = '%@'",table_book,book_id,bookId];
+        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = ?",table_book,book_id];
         
-        FMResultSet * rs = [db executeQuery:query];
+        FMResultSet * rs = [db executeQuery:query withArgumentsInArray:@[EpubValidString(bookId)]];
         if ([rs next]) {
             EpubBookModel *bookModel = [[EpubBookModel alloc]init];
             
@@ -388,14 +405,14 @@ static EpubDataBase * sharedInstance;
     EpubDataBase *dataBase = [self dateBase];
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
         
-        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = '%@' AND %@ = '%@' AND %@ = '%@' ORDER BY %@ DESC",
+        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = ? AND %@ = ? AND %@ = ? ORDER BY %@ DESC",
                             table_mark,
-                            book_id,bookModel.bookId,
-                            mark_type,EpubStringFromInteger(type),
-                            user_id,GetUserInfo(USER_ID),
+                            book_id,
+                            mark_type,
+                            user_id,
                             mark_timeStamp];
-        
-        FMResultSet * rs = [db executeQuery:query];
+        NSArray *arguments = @[EpubValidString(bookModel.bookId),EpubStringFromInteger(type),GetUserInfo(USER_ID)];
+        FMResultSet * rs = [db executeQuery:query withArgumentsInArray:arguments];
         while ([rs next]) {
             
             EpubMarkModel *markModel = [[EpubMarkModel alloc]init];
@@ -427,15 +444,15 @@ static EpubDataBase * sharedInstance;
     EpubDataBase *dataBase = [self dateBase];
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
         
-        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = '%@' AND %@ = '%@' AND %@ = '%@' AND %@ = '%@' ORDER BY %@ DESC",
+        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = ? AND %@ = ? AND %@ = ? AND %@ = ? ORDER BY %@ DESC",
                             table_mark,
-                            book_id,bookModel.bookId,
-                            mark_type,EpubStringFromInteger(type),
-                            chapter_order,EpubStringFromInteger(playOrder),
-                            user_id,GetUserInfo(USER_ID),
+                            book_id,
+                            mark_type,
+                            chapter_order,
+                            user_id,
                             mark_timeStamp];
-        
-        FMResultSet * rs = [db executeQuery:query];
+        NSArray *arguments = @[EpubValidString(bookModel.bookId),EpubStringFromInteger(type),EpubStringFromInteger(playOrder),GetUserInfo(USER_ID)];
+        FMResultSet * rs = [db executeQuery:query withArgumentsInArray:arguments];
         while ([rs next]) {
             
             EpubMarkModel *markModel = [[EpubMarkModel alloc]init];
@@ -469,14 +486,14 @@ static EpubDataBase * sharedInstance;
     EpubDataBase *dataBase = [self dateBase];
     [dataBase.dbQueue inDatabase:^(FMDatabase *db) {
         
-        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = '%@' AND %@ = '%@' AND %@ = '%@' ORDER BY %@ ASC",
+        NSString * query = [NSString stringWithFormat:@"SELECT * FROM %@ WHERE %@ = ? AND %@ = ? AND %@ = ? ORDER BY %@ ASC",
                             table_mark,
-                            chapter_id,chapterId,
-                            mark_type,EpubStringFromInteger(type),
-                            user_id,GetUserInfo(USER_ID),
+                            chapter_id,
+                            mark_type,
+                            user_id,
                             index_start];
-        
-        FMResultSet * rs = [db executeQuery:query];
+        NSArray *arguments = @[EpubValidString(chapterId),EpubStringFromInteger(type),GetUserInfo(USER_ID)];
+        FMResultSet * rs = [db executeQuery:query withArgumentsInArray:arguments];
         while ([rs next]) {
             
             EpubMarkModel *markModel = [[EpubMarkModel alloc]init];

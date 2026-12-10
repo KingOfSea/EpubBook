@@ -7,7 +7,6 @@
 //
 
 #import "AppDelegate.h"
-#import "ViewController.h"
 @interface AppDelegate ()
 
 @end
@@ -16,13 +15,12 @@
 
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
-    // Override point for customization after application launch.
-    self.window = [[UIWindow alloc]initWithFrame:[UIScreen mainScreen].bounds];
-    UINavigationController *naviVC = [[UINavigationController alloc]initWithRootViewController:[ViewController new]];
-    naviVC.navigationBar.translucent = NO;
-    self.window.rootViewController = naviVC;
-    [self.window makeKeyAndVisible];
+    //窗口改由 SceneDelegate 创建
     return YES;
+}
+
+- (UISceneConfiguration *)application:(UIApplication *)application configurationForConnectingSceneSession:(UISceneSession *)connectingSceneSession options:(UISceneConnectionOptions *)options{
+    return [[UISceneConfiguration alloc] initWithName:@"Default Configuration" sessionRole:connectingSceneSession.role];
 }
 
 

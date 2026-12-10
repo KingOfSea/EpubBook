@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# 裁剪后的 ICU 数据里保留的项（icupkg 的清单格式，# 开头是注释）。
+# 改动后重新构建即可，cmake/IcuData.cmake 会重新生成数据。
+# 查看完整数据里有哪些项：icupkg -l <build>/_deps/icu-data/full/icu/source/data/in/icudt79l.dat
+#
+# 不需要数据文件、已编译进 libicuuc 的：NFC/NFD、双向文字（ubidi）、大小写（ucase）、
+# 一般字符属性（uprops，含 Line_Break、East_Asian_Width、Script）。
+#
+# 故意不带的（请求时会报错）：句子、标题断句规则；日文按词组断行（lb=phrase）；
+# 中日文分词词典 cjdict（2 MB，只影响按词切分，断行用不到；没有它时汉字连续串整段当作一个词）；
+# 老挝文、高棉文、缅甸文词典（合计约 860 KB）；各语言本地化、排序、编码转换、音译、时区。
+
+# 断行（UAX #14）：默认、严格、普通、宽松，以及中日文变体（zh、ja 默认使用 _cj 版本）
+brkitr/res_index.res
+brkitr/root.res
+brkitr/zh.res
+brkitr/zh_Hant.res
+brkitr/ja.res
+brkitr/line.brk
+brkitr/line_cj.brk
+brkitr/line_normal.brk
+brkitr/line_normal_cj.brk
+brkitr/line_loose.brk
+brkitr/line_loose_cj.brk
+
+# 字形簇（光标、选择）和按词切分（双击选词、搜索）
+brkitr/char.brk
+brkitr/word.brk
+
+# 泰文没有词间空格，断行要靠词典
+brkitr/thaidict.dict
+
+# 搜索用的规范化：NFKC 和 NFKC_Casefold（全角转半角、大小写折叠一步完成）
+nfkc.nrm
+nfkc_cf.nrm
+
+# 竖排用的 Vertical_Orientation 等排版属性；emoji 属性（选回退字体）
+ulayout.icu
+uemoji.icu

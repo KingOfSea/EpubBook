@@ -39,12 +39,15 @@
 @end
 
 
-@implementation EpubControlNightModeBar
+@implementation EpubControlNightModeBar{
+    UIView *_contentView;
+}
 
 - (instancetype)initWithFrame:(CGRect)frame
 {
     self = [super initWithFrame:frame];
     if (self) {
+        [self setupContentView];
         self.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.9];
         _dayBtn = [self buttonWithTitle:@"日间模式" backColor:EpubReadDayColor tag:100];
         [_dayBtn setTitleColor:EpubReadDayTextColor forState:UIControlStateNormal];
@@ -70,7 +73,7 @@
     button.backgroundColor = backColor;
     button.tag = tag;
     [button addTarget:self action:@selector(dayNightBtn_click:) forControlEvents:UIControlEventTouchUpInside];
-    [self addSubview:button];
+    [_contentView addSubview:button];
     return button;
 }
 
@@ -91,17 +94,32 @@
     }
 }
 
+/// 按钮都放在 contentView 里，contentView 贴着 layoutMargins。
+/// 阅读页按安全区设置 layoutMargins（Duo 的状态栏圆环、底部横条等），背景色仍铺满整条
+- (void)setupContentView{
+    self.insetsLayoutMarginsFromSafeArea = NO;
+    self.layoutMargins = UIEdgeInsetsZero;
+    _contentView = [[UIView alloc] init];
+    [self addSubview:_contentView];
+    [_contentView mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.top.equalTo(self.mas_topMargin);
+        make.left.equalTo(self.mas_leftMargin);
+        make.bottom.equalTo(self.mas_bottomMargin);
+        make.right.equalTo(self.mas_rightMargin);
+    }];
+}
+
 - (void)layoutAllSubveiws{
     [_dayBtn mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.centerX.equalTo(self).multipliedBy(0.5);
-        make.centerY.equalTo(self);
-        make.width.equalTo(self).multipliedBy(0.5).offset(-16);
+        make.centerX.equalTo(_contentView).multipliedBy(0.5);
+        make.centerY.equalTo(_contentView);
+        make.width.equalTo(_contentView).multipliedBy(0.5).offset(-16);
         make.height.mas_equalTo(30);
     }];
     [_nightBtn mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.centerX.equalTo(self).multipliedBy(1.5);
-        make.centerY.equalTo(self);
-        make.width.equalTo(self).multipliedBy(0.5).offset(-16);
+        make.centerX.equalTo(_contentView).multipliedBy(1.5);
+        make.centerY.equalTo(_contentView);
+        make.width.equalTo(_contentView).multipliedBy(0.5).offset(-16);
         make.height.mas_equalTo(30);
     }];
     _dayBtn.layer.cornerRadius = 15;

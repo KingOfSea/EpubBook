@@ -1,6 +1,8 @@
 
 #import <Foundation/Foundation.h>
+#import <UIKit/UIKit.h>
 #import "EpubReadStyle.h"
+#import "EpubCSS.h"
 #import <CoreText/CoreText.h>
 //#import "EpubBurster.h"
 
@@ -47,6 +49,18 @@
 @property (nonatomic, assign) NSInteger location;//文件位置
 @property (nonatomic, assign) CGRect imgFrame;//图片绘制位置
 
+//图片这一行的对齐方式（居中、左对齐、右对齐），排版时按它算图片的横向位置
+@property (nonatomic, assign) NSTextAlignment textAlignment;
+
+//CSS 里写的尺寸，排版区域变化（旋转、展开折叠屏）时据此重算
+@property (nonatomic, strong, nullable) EpubCSSStyle *layoutStyle;
+@property (nonatomic, assign) NSInteger layoutGeneration;
+
+/// 按 CSS / HTML 属性定尺寸；都没写时按栏宽等比缩放
+- (void)applySizeWithStyle:(nullable EpubCSSStyle *)style
+               columnWidth:(CGFloat)columnWidth
+                 maxHeight:(CGFloat)maxHeight;
+
 @end
 
 /**
@@ -56,6 +70,10 @@
 
 @property (nonatomic, weak) EpubChapter *epubChapter;
 @property (nonatomic, copy) NSString *title;
+
+//宽屏一屏两页时的配对偏移：本章第一页被上一章结尾当作右页显示过时为 1，
+//之后本章从第二页开始两页一对，避免重复显示第一页
+@property (nonatomic, assign) NSInteger pairingOffset;
 
 + (instancetype)epubContentWithEpubChapter:(EpubChapter *)epubChapter;
 - (NSString *)content;

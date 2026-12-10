@@ -51,6 +51,7 @@ NSString * const HGDrawerViewControllerWillHide = @"HGDrawerViewControllerWillHi
     [super viewDidLoad];
     
     _mainView.frame = self.view.bounds;
+    _mainView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [self.view addSubview:_mainView];
     
     _maskView = [[HGDrawerMaskView alloc]initWithFrame:self.view.bounds];
@@ -65,6 +66,19 @@ NSString * const HGDrawerViewControllerWillHide = @"HGDrawerViewControllerWillHi
     _drawerView.frame = CGRectMake(-self.view.frame.size.width*_drawerRatio, 0, self.view.frame.size.width*_drawerRatio, self.view.frame.size.height);
     [self.view addSubview:_drawerView];
     
+}
+
+- (void)viewDidLayoutSubviews{
+    [super viewDidLayoutSubviews];
+
+    // 旋转、分屏、折叠屏展开时容器尺寸会变，三个子视图跟着重排，
+    // 否则阅读页会停在打开时的尺寸上（iPhone Duo 横屏只有半屏内容）
+    CGRect bounds = self.view.bounds;
+    _maskView.frame = bounds;
+    CGFloat drawerWidth = bounds.size.width * _drawerRatio;
+    CGFloat mainOffset = _isDrawerShow ? drawerWidth : 0;
+    _mainView.frame = CGRectMake(mainOffset, 0, bounds.size.width, bounds.size.height);
+    _drawerView.frame = CGRectMake(_isDrawerShow ? 0 : -drawerWidth, 0, drawerWidth, bounds.size.height);
 }
 
 - (UIView *)drawerView{

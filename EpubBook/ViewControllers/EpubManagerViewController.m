@@ -46,6 +46,8 @@
 @property (nonatomic, assign) BOOL isPageAnimating;//避免点击过快时，动画压栈不成功产生的警告
 @property (nonatomic, assign) BOOL isControlPanelShowing;//控制面板是否已经显示
 @property (nonatomic, assign) BOOL isControlMoreBarShowing;//是否已经显示更多
+@property (nonatomic, assign) BOOL isStatusBarShowing;//状态栏是否显示：控制面板出现前先显示，安全区才会算上状态栏
+@property (nonatomic, strong) NSMutableSet<UIView *> *shownControlItems;//当前显示着的控制栏。重排时按它决定位置，不靠 frame 猜
 
 
 @end
@@ -60,6 +62,7 @@
         _bookModel = bookModel;
         _epubParser = epubParser;
         _mindList = [NSMutableArray array];
+        _shownControlItems = [NSMutableSet set];
     }
     return self;
 }
@@ -76,7 +79,10 @@
     [super viewDidLoad];
     self.view.backgroundColor = [UIColor whiteColor];
     // Do any additional setup after loading the view, typically from a nib.
-    
+
+    // 先按当前屏幕定好排版区域和栏数（iPhone Duo 展开等宽屏排两栏），再分页
+    [[EpubReadStyle sharedInstance] updateLayoutWithViewSize:self.view.bounds.size];
+
     [self addPageViewController:nil];
     [self addControlPanels];
     [self addNotis];
@@ -100,8 +106,103 @@
     _pageViewController.delegate = self;
     _pageViewController.dataSource = self;
     [self addChildViewController:_pageViewController];
+    _pageViewController.view.frame = self.view.bounds;
+    _pageViewController.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [self.view addSubview:_pageViewController.view];
     [self reloadPageViewController];
+}
+
+// 状态栏出现/消失、折叠屏展开、旋转都会改安全区，控制栏跟着重排
+- (void)viewSafeAreaInsetsDidChange{
+    [super viewSafeAreaInsetsDidChange];
+    CGSize size = self.view.bounds.size;
+    [self layoutControlItemsFromSize:size toSize:size];
+}
+
+- (void)viewDidLayoutSubviews{
+    [super viewDidLayoutSubviews];
+    CGSize size = self.view.bounds.size;
+    EpubReadStyle *readStyle = [EpubReadStyle sharedInstance];
+    if (size.width <= 0 || size.height <= 0) return;
+    if (CGSizeEqualToSize(size, readStyle.layoutViewSize)) return;
+
+    CGSize oldSize = readStyle.layoutViewSize;
+    [readStyle updateLayoutWithViewSize:size];
+    // 顶栏、底栏跟着窗口宽度走，展开/折叠、旋转后都要重排
+    [self layoutControlItemsFromSize:oldSize toSize:size];
+    // 旋转、展开/折叠后重新分页，回到当前阅读位置
+    if (_pageViewController && _epubParser.epubCatalog.chapters.count > 0) {
+        [self reloadPageViewController];
+    }
+}
+
+#pragma mark - 控制栏与安全区
+
+/// 控制栏内容区（不含安全区）的高度
+- (CGFloat)contentHeightOfControlItem:(UIView *)item{
+    if (item == _controlNavigationBar) return 44;
+    if (item == _controlPanel) return 50;
+    return 60;
+}
+
+/// 顶栏：内容 44pt，上面让出状态栏（Duo 折叠时状态栏和圆环在顶上）；
+/// 状态栏还没出来时至少按 20pt 留，和原来的 64pt 一致
+- (CGFloat)navigationBarHeight{
+    return [self contentHeightOfControlItem:_controlNavigationBar] + MAX(self.view.safeAreaInsets.top, 20);
+}
+
+/// 按安全区更新控制栏的高度和内边距：背景铺满到屏幕边缘，按钮让开安全区
+/// （Duo 展开时右侧是状态栏圆环那一列，底部是横条）
+- (void)applySafeAreaToControlItem:(UIView *)item{
+    UIEdgeInsets safe = self.view.safeAreaInsets;
+    CGRect frame = item.frame;
+    frame.size.width = self.view.bounds.size.width;
+    if (item == _controlNavigationBar) {
+        frame.size.height = [self navigationBarHeight];
+        item.layoutMargins = UIEdgeInsetsMake(frame.size.height - [self contentHeightOfControlItem:item], safe.left, 0, safe.right);
+    } else {
+        frame.size.height = [self contentHeightOfControlItem:item] + safe.bottom;
+        item.layoutMargins = UIEdgeInsetsMake(0, safe.left, safe.bottom, safe.right);
+    }
+    item.frame = frame;
+}
+
+- (void)markControlItem:(UIView *)item shown:(BOOL)shown{
+    if (!item) return;
+    if (shown) {
+        [_shownControlItems addObject:item];
+    } else {
+        [_shownControlItems removeObject:item];
+    }
+}
+
+/// 顶导、底导和各控制条按当前窗口尺寸和安全区重排，不改变显示/隐藏状态
+- (void)layoutControlItemsFromSize:(CGSize)oldSize toSize:(CGSize)newSize{
+    if (newSize.width <= 0 || newSize.height <= 0) return;
+
+    if (_controlNavigationBar) {
+        BOOL shown = [_shownControlItems containsObject:_controlNavigationBar];
+        [self applySafeAreaToControlItem:_controlNavigationBar];
+        CGRect frame = _controlNavigationBar.frame;
+        frame.origin.y = shown ? 0 : -frame.size.height;
+        _controlNavigationBar.frame = frame;
+    }
+    for (UIView *item in @[_controlPanel, _controlProgressView, _controlNightModeBar, _controlFontBar]) {
+        if (!item) continue;
+        BOOL shown = [_shownControlItems containsObject:item];
+        [self applySafeAreaToControlItem:item];
+        CGRect frame = item.frame;
+        frame.origin.y = shown ? newSize.height - frame.size.height : newSize.height;
+        item.frame = frame;
+    }
+    if (_controlMoreBar) {
+        CGRect frame = _controlMoreBar.frame;
+        frame.origin.x = newSize.width - frame.size.width;
+        _controlMoreBar.frame = frame;
+    }
+    if (_mindView) {
+        _mindView.center = CGPointMake(newSize.width / 2.0, newSize.height / 2.0);
+    }
 }
 
 - (void)reloadPageViewController{
@@ -118,17 +219,100 @@
         }
     }
     epubPage = pageModel;
-    
-    EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:epubPage EpubBookModel:_bookModel];
+
+    EpubRenderViewController *vc = [self renderViewControllerWithPage:epubPage];
     __weak typeof(self) weakSelf = self;
     _isPageTurning = YES;
     [_pageViewController setViewControllers:@[vc]
                                   direction:UIPageViewControllerNavigationDirectionForward
                                    animated:NO
                                  completion:^(BOOL f){
-                                     [weakSelf reloadProgressWithEpubPage:vc.epubPage];
+                                     [weakSelf pageViewControllerHasFinishedAnimate:vc];
                                      weakSelf.isPageTurning = NO;
                                  }];
+}
+
+#pragma mark - 左右两页
+
+/// 下一章的第一页（跳过没有内容的章节），没有下一章时返回 nil
+- (EpubPage *)firstPageAfterContent:(EpubContent *)content{
+    EpubChapter *chapter = content.epubChapter.nextChapter;
+    while (chapter) {
+        NSArray *pageArray = chapter.epubContent.pages;
+        if (pageArray.count) {
+            return pageArray.firstObject;
+        }
+        chapter = chapter.nextChapter;
+    }
+    return nil;
+}
+
+/// 上一章的最后一页（跳过没有内容的章节），没有上一章时返回 nil
+- (EpubPage *)lastPageBeforeContent:(EpubContent *)content{
+    EpubChapter *chapter = content.epubChapter.lastChapter;
+    while (chapter) {
+        NSArray *pageArray = chapter.epubContent.pages;
+        if (pageArray.count) {
+            return pageArray.lastObject;
+        }
+        chapter = chapter.lastChapter;
+    }
+    return nil;
+}
+
+/// 宽屏时一屏放两页：page 当左页，右页接它的下一页；章末接下一章的第一页
+- (NSArray<EpubPage *> *)spreadWithPage:(EpubPage *)page{
+    if (page == nil) {
+        return @[];
+    }
+    if ([EpubReadStyle sharedInstance].columnCount <= 1) {
+        return @[page];
+    }
+    if (page.nextPage) {
+        return @[page, page.nextPage];
+    }
+    EpubPage *nextChapterPage = [self firstPageAfterContent:page.epubContent];
+    if (nextChapterPage) {
+        // 下一章的第一页已经在这一屏的右页显示过，后面从第二页开始两页一对
+        nextChapterPage.epubContent.pairingOffset = 1;
+        return @[page, nextChapterPage];
+    }
+    return @[page];
+}
+
+/// 让 page 所在的那一对页面当左页：宽屏下从章节第一页起两页一对
+- (EpubPage *)spreadLeftPageForPage:(EpubPage *)page{
+    if (page == nil) {
+        return nil;
+    }
+    if ([EpubReadStyle sharedInstance].columnCount <= 1) {
+        return page;
+    }
+    NSArray<EpubPage *> *pages = page.epubContent.pages;
+    if (pages.count == 0) {
+        return page;
+    }
+    NSInteger offset = page.epubContent.pairingOffset > 0 ? 1 : 0;
+    NSInteger index = MIN(MAX(page.currentPage, 0), (NSInteger)pages.count - 1);
+    NSInteger start = index - ((index - offset + 2) % 2);
+    if (start < offset) {
+        // 本章第一页是上一章结尾那一屏的右页，左页要回到上一章的最后一页
+        EpubPage *lastPage = [self lastPageBeforeContent:page.epubContent];
+        return lastPage ?: page;
+    }
+    return pages[start];
+}
+
+/// 一屏显示的最后一页：宽屏时是右页
+- (EpubPage *)lastPageOfViewController:(EpubRenderViewController *)viewController{
+    return viewController.rightPage ?: viewController.epubPage;
+}
+
+- (EpubRenderViewController *)renderViewControllerWithPage:(EpubPage *)page{
+    EpubPage *leftPage = [self spreadLeftPageForPage:page];
+    NSArray<EpubPage *> *spread = [self spreadWithPage:leftPage];
+    EpubPage *rightPage = spread.count > 1 ? spread[1] : nil;
+    return [[EpubRenderViewController alloc]initWithEpubPage:leftPage rightPage:rightPage EpubBookModel:_bookModel];
 }
 
 #if 1
@@ -164,15 +348,15 @@
 - (void)addNotis{
     __weak typeof(self) weakSelf = self;
     __weak EpubReadStyle *weakReadStyle = [EpubReadStyle sharedInstance];
-    [NSNotificationCenter addObserverForName:Epub_FontChanged usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:Epub_FontChanged usingBlock:^(NSNotification *note) {
         [weakSelf reloadPageViewController];
     }];
-    [NSNotificationCenter addObserverForName:EpubLinkInfoClickedNotification usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:EpubLinkInfoClickedNotification usingBlock:^(NSNotification *note) {
         EpubLinkInfo *linkInfo = note.object;
         EpubChapter *epubChapter = [EpubViewModel getChapterWithLinkInfo:linkInfo epubCatalog:weakSelf.epubParser.epubCatalog];
         [weakSelf resetWithChapter:epubChapter];
     }];
-    [NSNotificationCenter addObserverForName:Epub_NightModeChanged usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:Epub_NightModeChanged usingBlock:^(NSNotification *note) {
         if ([EpubDefaultUtil isNightMode]) {
             weakReadStyle.textColor = EpubReadNightTextColor;
             weakReadStyle.linkColor = EpubReadNightLinkColor;
@@ -190,11 +374,11 @@
         weakSelf.controlMoreBar.backgroundColor = EpubReadDayNavColor;
         return;
     }];
-    [NSNotificationCenter addObserverForName:EpubMarkChoosed usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:EpubMarkChoosed usingBlock:^(NSNotification *note) {
         weakSelf.markModel = note.object;
         [weakSelf hideMindView:!weakSelf.mindView.hidden];
     }];
-    [NSNotificationCenter addObserverForName:EpubDataBaseMarkTableDelete usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:EpubDataBaseMarkTableDelete usingBlock:^(NSNotification *note) {
         NSDictionary *userInfo = note.userInfo;
         EpubMarkModel *markModel = userInfo[@"MarkModel"];
         NSMutableArray *temp_MindList = [NSMutableArray arrayWithArray:weakSelf.mindList];
@@ -206,7 +390,7 @@
         [weakSelf.mindList removeAllObjects];
         [weakSelf.mindList addObjectsFromArray:temp_MindList];
     }];
-    [NSNotificationCenter addObserverForName:EpubBadgeButtonClickedNotification usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:EpubBadgeButtonClickedNotification usingBlock:^(NSNotification *note) {
         NSArray *arr = note.object;
         NSLog(@"%@",note.object);
         EpubMindListViewController *vc = [EpubMindListViewController new];
@@ -338,7 +522,7 @@
     if (![self isBookHasBuyedWithChapter:newPageModel.epubContent.epubChapter]) {
         return;
     }
-    EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:newPageModel EpubBookModel:_bookModel];
+    EpubRenderViewController *vc = [self renderViewControllerWithPage:newPageModel];
     
     __weak typeof(self) weakSelf = self;
     _isPageTurning = YES;
@@ -366,8 +550,8 @@
             break;
         }
     }
-    EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:pageModel EpubBookModel:_bookModel];
-    
+    EpubRenderViewController *vc = [self renderViewControllerWithPage:pageModel];
+
     UIPageViewControllerNavigationDirection direction;
     if (curVC.epubPage.epubContent.epubChapter.playOrder<markModel.playOrder) {
         direction = UIPageViewControllerNavigationDirectionForward;
@@ -394,7 +578,7 @@
     EpubRenderViewController *curVC = _pageViewController.viewControllers.firstObject;
     EpubContent *epubContent = chapter.epubContent;
     NSArray *pageArray = epubContent.pages;
-    EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:pageArray.firstObject EpubBookModel:_bookModel];
+    EpubRenderViewController *vc = [self renderViewControllerWithPage:pageArray.firstObject];
     UIPageViewControllerNavigationDirection direction;
     if (curVC.epubPage.epubContent.epubChapter.playOrder<chapter.playOrder) {
         direction = UIPageViewControllerNavigationDirectionForward;
@@ -422,51 +606,17 @@
     }
     
     EpubRenderViewController *curViewController = (EpubRenderViewController *)viewController;
-    
-    if (curViewController.epubPage.nextPage == nil) {//如果当前页是最后一页
-        EpubChapter *nextChapter = curViewController.epubPage.epubContent.epubChapter.nextChapter;
-        if (nextChapter) {//若有下一章节
-//            if (![self isBookHasBuyedWithChapter:nextChapter]) {
-//                return nil;
-//            }
-            EpubContent *epubContent = nextChapter.epubContent;
-            NSArray *pageArray = epubContent.pages;
-            while (!pageArray.count) {
-                if (!nextChapter.nextChapter) {
-//                    [self showHudWithTitle:@"已是最后一页" detail:nil];
-                    if (_pageDidTurnEndOfBook) {
-                        _pageDidTurnEndOfBook(pageViewController, UIPageViewControllerNavigationDirectionReverse);
-                    }
-                    return nil;
-                }
-                nextChapter = nextChapter.nextChapter;
-                epubContent = nextChapter.epubContent;
-                pageArray = epubContent.pages;
-            }
-            EpubPage *epubPage = pageArray.firstObject;
-            EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:epubPage EpubBookModel:_bookModel];
-//            vc.bookModel = _bookModel;
-//            if ([self isSameChapterWithEpubPage:vc.pageModel]) {
-//                vc.mindModels = _mindList;
-//            }
-            return vc;
-        }
-        //若没有下一章节
+
+    // 一屏显示两页时，要按这一屏的最后一页往后翻；章末接下一章的第一页
+    EpubPage *endPage = [self lastPageOfViewController:curViewController];
+    EpubPage *nextPage = endPage.nextPage ?: [self firstPageAfterContent:endPage.epubContent];
+    if (nextPage == nil) {//若没有下一章节
         if (_pageDidTurnEndOfBook) {
             _pageDidTurnEndOfBook(pageViewController, UIPageViewControllerNavigationDirectionReverse);
         }
-//        [self showHudWithTitle:@"已是最后一页" detail:nil];
         return nil;
     }
-    
-    EpubPage *epubPage = curViewController.epubPage.nextPage;
-    EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:epubPage EpubBookModel:_bookModel];
-    
-//    vc.bookModel = _bookModel;
-//    if ([self isSameChapterWithEpubPage:vc.pageModel]) {
-//        vc.mindModels = _mindList;
-//    }
-    return vc;
+    return [self renderViewControllerWithPage:nextPage];
 }
 
 - (UIViewController *)pageViewController:(UIPageViewController *)pageViewController viewControllerBeforeViewController:(UIViewController *)viewController{
@@ -476,37 +626,15 @@
     }
     
     EpubRenderViewController *curViewController = (EpubRenderViewController *)viewController;
-    if (curViewController.epubPage.lastPage == nil) {//如果当前页是第一页
-        EpubChapter *lastChapter = curViewController.epubPage.epubContent.epubChapter.lastChapter;
-        if (lastChapter) {//若有上一章节
-            
-            EpubContent *epubContent = lastChapter.epubContent;
-            NSArray *pageArray = epubContent.pages;
-            while (!pageArray.count) {
-                if (!lastChapter.lastChapter) {
-//                    [self showHudWithTitle:@"已是第一页" detail:nil];
-                    if (_pageDidTurnEndOfBook) {
-                        _pageDidTurnEndOfBook(pageViewController, UIPageViewControllerNavigationDirectionForward);
-                    }
-                    return nil;
-                }
-                lastChapter = lastChapter.lastChapter;
-                epubContent = lastChapter.epubContent;
-                pageArray = epubContent.pages;
-            }
-            EpubPage *epubPage = pageArray.lastObject;
-            EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:epubPage EpubBookModel:_bookModel];
-            return vc;
-        }
-//        [self showHudWithTitle:@"已是第一页" detail:nil];
+    // 一屏两页时，按左页往回翻；章首要退到上一章的最后一页
+    EpubPage *prevPage = curViewController.epubPage.lastPage ?: [self lastPageBeforeContent:curViewController.epubPage.epubContent];
+    if (prevPage == nil) {//若已经是第一页
         if (_pageDidTurnEndOfBook) {
             _pageDidTurnEndOfBook(pageViewController, UIPageViewControllerNavigationDirectionForward);
         }
         return nil;
     }
-    EpubPage *epubPage = curViewController.epubPage.lastPage;
-    EpubRenderViewController *vc = [[EpubRenderViewController alloc]initWithEpubPage:epubPage EpubBookModel:_bookModel];
-    return vc;
+    return [self renderViewControllerWithPage:prevPage];
 }
 
 - (void)pageViewController:(UIPageViewController *)pageViewController didFinishAnimating:(BOOL)finished previousViewControllers:(NSArray<UIViewController *> *)previousViewControllers transitionCompleted:(BOOL)completed{
@@ -526,11 +654,13 @@
 }
 
 - (void)pageViewControllerHasFinishedAnimate:(EpubRenderViewController *)renderViewController{
-    [self reloadProgressWithEpubPage:renderViewController.epubPage];
-    _curChapter = renderViewController.epubPage.epubContent.epubChapter;
-    
-    _bookModel.currentIndex = renderViewController.epubPage.range.location;
-    _bookModel.currentChapter = renderViewController.epubPage.epubContent.epubChapter.playOrder;
+    // 进度按这一屏显示的最后一页（宽屏是右页）算，读得最远的位置才对
+    EpubPage *endPage = [self lastPageOfViewController:renderViewController];
+    [self reloadProgressWithEpubPage:endPage];
+    _curChapter = endPage.epubContent.epubChapter;
+
+    _bookModel.currentIndex = endPage.range.location;
+    _bookModel.currentChapter = endPage.epubContent.epubChapter.playOrder;
     [EpubDataBase updateBookWithBookModel:_bookModel];
     _isPageTurning = YES;
 }
@@ -572,20 +702,34 @@
 - (void)hideControlPanel:(BOOL)hide{
 //    [self.view bringSubviewToFront:_controlMoreBar];
     self.view.userInteractionEnabled = NO;
+    if (!hide) {
+        // 先让状态栏出来，安全区（Duo 的圆环、刘海）才会更新，顶栏按更新后的高度滑进来
+        _isStatusBarShowing = YES;
+        [self.fatherController setNeedsStatusBarAppearanceUpdate];
+        [self.view layoutIfNeeded];
+    }
+    [self markControlItem:_controlPanel shown:!hide];
+    [self markControlItem:_controlNavigationBar shown:!hide];
+    [self applySafeAreaToControlItem:_controlPanel];
+    [self applySafeAreaToControlItem:_controlNavigationBar];
+
     CGRect frame = _controlPanel.frame;
     frame.origin.y = hide?self.view.frame.size.height:self.view.frame.size.height-frame.size.height;
-    
+
     CGRect frame_nav = _controlNavigationBar.frame;
-    frame_nav.origin.y = hide?-64:0;
-    
+    frame_nav.origin.y = hide?-frame_nav.size.height:0;
+
     [UIView animateWithDuration:0.25 animations:^{
         _controlPanel.frame = frame;
         _controlNavigationBar.frame = frame_nav;
+        [_controlPanel layoutIfNeeded];
+        [_controlNavigationBar layoutIfNeeded];
     }completion:^(BOOL finished) {
         if (!_isPageAnimating/*!_isPageAnimating&&!_isDrawerShow&&!_isPageAnimating*/) {
             self.view.userInteractionEnabled = YES;
         }
         _isControlPanelShowing = !hide;
+        _isStatusBarShowing = !hide;
         [self.fatherController setNeedsStatusBarAppearanceUpdate];
         for (UIViewController *viewController in _pageViewController.viewControllers) {
             viewController.view.userInteractionEnabled = !_isControlPanelShowing;
@@ -605,10 +749,13 @@
 - (void)hideControlItem:(UIView *)controlItem hide:(BOOL)hide{
     [self.view bringSubviewToFront:controlItem];
     self.view.userInteractionEnabled = NO;
+    [self markControlItem:controlItem shown:!hide];
+    [self applySafeAreaToControlItem:controlItem];
     CGRect frame = controlItem.frame;
     frame.origin.y = hide?self.view.frame.size.height:self.view.frame.size.height-frame.size.height;
     [UIView animateWithDuration:0.25 animations:^{
         controlItem.frame = frame;
+        [controlItem layoutIfNeeded];
     }completion:^(BOOL finished) {
         if (!_isPageAnimating/*!_isPageAnimating&&!_isDrawerShow&&!_isPageAnimating*/) {
             self.view.userInteractionEnabled = YES;
@@ -721,10 +868,7 @@
 #endif
 
 - (BOOL)prefersStatusBarHidden{
-    if (_isControlPanelShowing) {
-        return NO;
-    }
-    return YES;
+    return !_isStatusBarShowing;
 }
 
 - (UIStatusBarAnimation)preferredStatusBarUpdateAnimation{

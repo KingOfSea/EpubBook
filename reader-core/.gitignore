@@ -1,0 +1,5 @@
+/build/
+/.cache/
+# 本地测试书（版权不明，绝不提交到公开仓库）
+/tests/books-local/
+/compile_commands.json

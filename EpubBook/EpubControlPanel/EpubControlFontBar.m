@@ -14,12 +14,15 @@
 
 @end
 
-@implementation EpubControlFontBar
+@implementation EpubControlFontBar{
+    UIView *_contentView;
+}
 
 - (instancetype)initWithFrame:(CGRect)frame
 {
     self = [super initWithFrame:frame];
     if (self) {
+        [self setupContentView];
         self.backgroundColor = [UIColor colorWithWhite:0.1 alpha:0.9];
         _fontMinusBtn = [self buttonWithImageName:@"read_fontminus" tag:100];
         _fontPlusBtn = [self buttonWithImageName:@"read_fontplus" tag:101];
@@ -57,7 +60,7 @@
     UILabel *fontLabel = [[UILabel alloc]init];
     fontLabel.textColor = textColor;
     fontLabel.font = font;
-    [self addSubview:fontLabel];
+    [_contentView addSubview:fontLabel];
     return fontLabel;
 }
 
@@ -66,7 +69,7 @@
     [button setImage:[UIImage imageNamed:imgName] forState:UIControlStateNormal];
     button.tag = tag;
     [button addTarget:self action:@selector(fontbtn_click:) forControlEvents:UIControlEventTouchUpInside];
-    [self addSubview:button];
+    [_contentView addSubview:button];
     return button;
 }
 
@@ -80,21 +83,36 @@
     }
 }
 
+/// 按钮都放在 contentView 里，contentView 贴着 layoutMargins。
+/// 阅读页按安全区设置 layoutMargins（Duo 的状态栏圆环、底部横条等），背景色仍铺满整条
+- (void)setupContentView{
+    self.insetsLayoutMarginsFromSafeArea = NO;
+    self.layoutMargins = UIEdgeInsetsZero;
+    _contentView = [[UIView alloc] init];
+    [self addSubview:_contentView];
+    [_contentView mas_makeConstraints:^(MASConstraintMaker *make) {
+        make.top.equalTo(self.mas_topMargin);
+        make.left.equalTo(self.mas_leftMargin);
+        make.bottom.equalTo(self.mas_bottomMargin);
+        make.right.equalTo(self.mas_rightMargin);
+    }];
+}
+
 - (void)layoutAllSubveiws{
     [_fontMinusBtn mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.centerY.equalTo(self);
-        make.centerX.equalTo(self).multipliedBy(0.5);
-        make.height.equalTo(self).multipliedBy(1).offset(-10);
-        make.width.equalTo(self).multipliedBy(0.5).offset(-20);
+        make.centerY.equalTo(_contentView);
+        make.centerX.equalTo(_contentView).multipliedBy(0.5);
+        make.height.equalTo(_contentView).multipliedBy(1).offset(-10);
+        make.width.equalTo(_contentView).multipliedBy(0.5).offset(-20);
     }];
     [_fontPlusBtn mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.centerY.equalTo(self);
-        make.centerX.equalTo(self).multipliedBy(1.5);
-        make.height.equalTo(self).multipliedBy(1).offset(-10);
-        make.width.equalTo(self).multipliedBy(0.5).offset(-20);
+        make.centerY.equalTo(_contentView);
+        make.centerX.equalTo(_contentView).multipliedBy(1.5);
+        make.height.equalTo(_contentView).multipliedBy(1).offset(-10);
+        make.width.equalTo(_contentView).multipliedBy(0.5).offset(-20);
     }];
     [_fontLabel mas_makeConstraints:^(MASConstraintMaker *make) {
-        make.center.equalTo(self);
+        make.center.equalTo(_contentView);
     }];
 }
 

@@ -1,0 +1,48 @@
+ReaderCore
+Copyright 2026 The ReaderCore Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Binary distributions of ReaderCore statically link the following third-party
+components. Their full license texts are installed to
+share/licenses/ReaderCore/third_party/ (taken verbatim from the pinned
+vcpkg packages, see vcpkg.json).
+
+  HarfBuzz 15.1.0     https://github.com/harfbuzz/harfbuzz
+                      "Old MIT" license; src/ms-use data: MIT (Microsoft)
+  pugixml 1.16        https://pugixml.org            MIT
+  minizip-ng 4.1.0    https://github.com/zlib-ng/minizip-ng   zlib
+  zlib 1.4            https://zlib.net               zlib
+  SQLite 3.54.1       https://sqlite.org             Public domain
+  lexbor 3.0.1        https://github.com/lexbor/lexbor   Apache-2.0
+  ICU 79.1            https://icu.unicode.org        Unicode License V3
+                      (common library only, with a trimmed data package; the
+                      ICU license file also covers the bundled Thai dictionary)
+
+lexbor is distributed with the following NOTICE (Apache-2.0, section 4(d)):
+
+  Lexbor.
+
+  Copyright 2018-2020 Alexander Borisov
+
+ReaderCore binary distributions also ship PDFium as a separate dynamic library
+(libpdfium.so / pdfium.framework), taken unmodified from pdfium-binaries:
+
+  PDFium 160.0.8193.0 https://pdfium.googlesource.com/pdfium/
+                      BSD-3-Clause (the license file also carries Apache-2.0)
+  pdfium-binaries     https://github.com/bblanchon/pdfium-binaries   MIT
+                      (release chromium/8193)
+
+PDFium itself bundles further third-party code (abseil, AGG 2.3, dragonbox,
+fast_float, FreeType, HarfBuzz, Highway, ICU, Little CMS, libjpeg-turbo,
+OpenJPEG, libpng, LLVM libc, simdutf, zlib). Their licenses are installed to
+share/licenses/ReaderCore/third_party/pdfium/.
+
+FreeType is used under the FreeType Project License (FTL), which requires the
+following credit in the documentation of products that use it:
+
+  Portions of this software are copyright (C) <year> The FreeType
+  Project (www.freetype.org). All rights reserved.
+
+  TODO before release: replace <year> with the year of the FreeType version
+  bundled in the pinned PDFium build.

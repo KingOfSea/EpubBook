@@ -1,0 +1,32 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "reader-core",
+  "version": "0.1.0",
+  "description": "Cross-platform EPUB/PDF reading engine with a C API",
+  "license": "Apache-2.0",
+  "builtin-baseline": "a06f181f28277b10436c3d239af078d6d0c1bc32",
+  "dependencies": [
+    "pugixml",
+    {
+      "name": "minizip-ng",
+      "default-features": false,
+      "features": [
+        "zlib"
+      ]
+    },
+    {
+      "name": "harfbuzz",
+      "default-features": false
+    },
+    {
+      "name": "sqlite3",
+      "default-features": false,
+      "features": [
+        "json1",
+        "omit-load-extension"
+      ]
+    },
+    "lexbor",
+    "icu"
+  ]
+}

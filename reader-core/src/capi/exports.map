@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* ELF 动态库（Android、Linux）的导出表：只导出 C 接口，其余（包括静态链接进来的
+   libc++/libc++abi 符号）一律隐藏，避免与宿主 App 自带的 C++ 运行时互相干扰。 */
+{
+  global:
+    rc_*;
+  local:
+    *;
+};

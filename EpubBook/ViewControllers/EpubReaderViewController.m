@@ -31,14 +31,19 @@
         self.view.backgroundColor = EpubReadDayColor;
     }
     
-    NSString *bookId = @"123";
     _epubParser = [EpubParser new];
     dispatch_group_t group = dispatch_group_create();
-    
     dispatch_queue_t queue = dispatch_queue_create("myqueue", DISPATCH_QUEUE_SERIAL);
-    dispatch_group_async(group, queue, ^{
-        [self downloadWithBookId:bookId];
-    });
+
+    // 从书架打开：书已经导入并解压好，直接解析。
+    // 没传书时保留旧的演示流程（把 App 自带的《小王子》当作 bookId 123 下载）。
+    NSString *bookId = self.bookModel.bookId;
+    if (bookId.length == 0) {
+        bookId = @"123";
+        dispatch_group_async(group, queue, ^{
+            [self downloadWithBookId:bookId];
+        });
+    }
     dispatch_group_async(group, queue, ^{
         [self parseEpubBookWithBookId:bookId];
     });
@@ -113,7 +118,11 @@
     }];
     _menuViewController = [[EpubMenuViewController alloc]initWithBookModel:bookModel epubParser:_epubParser];
     _drawerViewController = [[HGDrawerViewController alloc]initWithMainView:_mainViewController.view drawerView:_menuViewController.view];
-//    [self addChildViewController:_mainViewController];
+    // 阅读页和目录都要正式挂成子控制器：只把 view 塞进去的话，系统不会把安全区传给它们，
+    // Duo 上的状态栏圆环、底部横条都会压在控制栏的按钮上
+    [self addChildViewController:_drawerViewController];
+    [_drawerViewController addChildViewController:_mainViewController];
+    [_drawerViewController addChildViewController:_menuViewController];
     __weak typeof(self) weakSelf = self;
     [_mainViewController setMenuShow:^{
         [weakSelf.drawerViewController showDrawerView:YES];
@@ -126,7 +135,13 @@
         [weakSelf.drawerViewController showDrawerView:NO];
         [weakSelf.mainViewController resetWithMarkModel:markModel];
     }];
+    _drawerViewController.view.frame = self.view.bounds;
+    // 旋转、分屏、折叠屏展开后阅读页要跟着撑满窗口
+    _drawerViewController.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [self.view addSubview:_drawerViewController.view];
+    [_mainViewController didMoveToParentViewController:_drawerViewController];
+    [_menuViewController didMoveToParentViewController:_drawerViewController];
+    [_drawerViewController didMoveToParentViewController:self];
     [self transitionSelf];
 //    UIView animateWithDuration:0.1 delay:0 options:UIViewAnimationOp animations:<#^(void)animations#> completion:<#^(BOOL finished)completion#>
 

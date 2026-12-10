@@ -95,7 +95,7 @@ static NSString *markCell_ID    = @"EpubDrawerViewController_markCell_ID";
 
 - (void)addNotis{
     __weak typeof(self) weakSelf = self;
-    [[NSNotificationCenter defaultCenter] addObserverForName:EpubDataBaseMarkTableUpdate object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification * _Nonnull note) {
+    [self epub_addObserverForName:EpubDataBaseMarkTableUpdate usingBlock:^(NSNotification * _Nonnull note) {
         NSDictionary *userInfo = note.userInfo;
         EpubMarkModel *markModel = userInfo[@"MarkModel"];
         if (markModel.markType == EpubMarkTypeMind) {
@@ -106,7 +106,7 @@ static NSString *markCell_ID    = @"EpubDrawerViewController_markCell_ID";
             [weakSelf.marksTableView reloadData];
         }
     }];
-    [[NSNotificationCenter defaultCenter] addObserverForName:EpubDataBaseMarkTableDelete object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification * _Nonnull note) {
+    [self epub_addObserverForName:EpubDataBaseMarkTableDelete usingBlock:^(NSNotification * _Nonnull note) {
         NSDictionary *userInfo = note.userInfo;
         EpubMarkModel *markModel = userInfo[@"MarkModel"];
         if (markModel.markType == EpubMarkTypeMind) {
@@ -121,7 +121,7 @@ static NSString *markCell_ID    = @"EpubDrawerViewController_markCell_ID";
 //            [weakSelf.marksTableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationTop];
         }
     }];
-    [[NSNotificationCenter defaultCenter] addObserverForName:EpubDataBaseBookTableUpdate object:nil queue:[NSOperationQueue mainQueue] usingBlock:^(NSNotification * _Nonnull note) {
+    [self epub_addObserverForName:EpubDataBaseBookTableUpdate usingBlock:^(NSNotification * _Nonnull note) {
         NSDictionary *userInfo = note.userInfo;
         NSInteger selectedRow = [userInfo[@"CurrentChapter"] integerValue];
         if (selectedRow != weakSelf.selectedRow&&weakSelf.epubParser.epubCatalog.chapters.count>selectedRow) {
@@ -134,7 +134,7 @@ static NSString *markCell_ID    = @"EpubDrawerViewController_markCell_ID";
     }];
     
     
-    [NSNotificationCenter addObserverForName:Epub_NightModeChanged usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:Epub_NightModeChanged usingBlock:^(NSNotification *note) {
         if ([EpubDefaultUtil isNightMode]) {
             weakSelf.view.backgroundColor = EpubReadNightViewColor;
             weakSelf.dockView.titleColor = EpubReadNightTextColor;
@@ -148,7 +148,7 @@ static NSString *markCell_ID    = @"EpubDrawerViewController_markCell_ID";
 
     }];
     
-    [NSNotificationCenter addObserverForName:HGDrawerViewControllerWillShow usingBlock:^(NSNotification *note) {
+    [self epub_addObserverForName:HGDrawerViewControllerWillShow usingBlock:^(NSNotification *note) {
         [weakSelf resetCatalogTableViewOffset];
     }];
 

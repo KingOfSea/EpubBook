@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		076696ED6857AADF086DCE33 /* EpubPDFReaderViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 3C29C388D7CA4A8D3E5F577E /* EpubPDFReaderViewController.m */; };
+		3DFBC41A6E4C66B559A77597 /* EpubWiFiTransferViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = D26271ABB13DFEE5C7B94792 /* EpubWiFiTransferViewController.m */; };
+		51DC9CFB45E559F54B47AD18 /* EpubBookshelfViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = EEA6502DBAEE1D3934EBEB44 /* EpubBookshelfViewController.m */; };
 		521316B41E78F0C500E1634C /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 521316B31E78F0C500E1634C /* main.m */; };
 		521316B71E78F0C500E1634C /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = 521316B61E78F0C500E1634C /* AppDelegate.m */; };
 		521316BA1E78F0C500E1634C /* ViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = 521316B91E78F0C500E1634C /* ViewController.m */; };
@@ -72,7 +75,6 @@
 		521317C11E78F20C00E1634C /* FMDatabasePool.m in Sources */ = {isa = PBXBuildFile; fileRef = 521317271E78F20C00E1634C /* FMDatabasePool.m */; };
 		521317C21E78F20C00E1634C /* FMDatabaseQueue.m in Sources */ = {isa = PBXBuildFile; fileRef = 521317291E78F20C00E1634C /* FMDatabaseQueue.m */; };
 		521317C31E78F20C00E1634C /* FMResultSet.m in Sources */ = {isa = PBXBuildFile; fileRef = 5213172C1E78F20C00E1634C /* FMResultSet.m */; };
-		521317C41E78F20C00E1634C /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 5213172D1E78F20C00E1634C /* Info.plist */; };
 		521317C51E78F20C00E1634C /* GDataXMLNode.m in Sources */ = {isa = PBXBuildFile; fileRef = 521317301E78F20C00E1634C /* GDataXMLNode.m */; settings = {COMPILER_FLAGS = "-fno-objc-arc"; }; };
 		521317C61E78F20C00E1634C /* MASCompositeConstraint.m in Sources */ = {isa = PBXBuildFile; fileRef = 521317331E78F20C00E1634C /* MASCompositeConstraint.m */; };
 		521317C71E78F20C00E1634C /* MASConstraint.m in Sources */ = {isa = PBXBuildFile; fileRef = 521317361E78F20C00E1634C /* MASConstraint.m */; };
@@ -114,9 +116,19 @@
 		521317F01E78F2F000E1634C /* libsqlite3.0.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 521317EF1E78F2F000E1634C /* libsqlite3.0.tbd */; };
 		521317F21E78F2F800E1634C /* libxml2.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 521317F11E78F2F800E1634C /* libxml2.tbd */; };
 		521317F41E78F2FF00E1634C /* libxml2.2.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = 521317F31E78F2FF00E1634C /* libxml2.2.tbd */; };
+		60F0C6745EE517E63629A287 /* SceneDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = A07BCEBD4991479EA07DF899 /* SceneDelegate.m */; };
+		95D74E861BAE09FDF4E82602 /* EpubLibraryManager.m in Sources */ = {isa = PBXBuildFile; fileRef = 1B56C447B8870C871EB0D6B4 /* EpubLibraryManager.m */; };
+		9AAF22E8A76A74E79ABB4BA1 /* EpubWiFiTransferServer.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E030CCB0DC21DAF4A60C5C0 /* EpubWiFiTransferServer.m */; };
+		F886366DCC768D28432797E2 /* EpubCSS.m in Sources */ = {isa = PBXBuildFile; fileRef = E27CF6EC0CBCA40831414EE7 /* EpubCSS.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0A9F4BBB7099FD04B4A92365 /* EpubPDFReaderViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = EpubPDFReaderViewController.h; sourceTree = "<group>"; };
+		1B56C447B8870C871EB0D6B4 /* EpubLibraryManager.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = EpubLibraryManager.m; sourceTree = "<group>"; };
+		220D4063D68DB8F4AE48AE16 /* SceneDelegate.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = SceneDelegate.h; sourceTree = "<group>"; };
+		3BD83D8FA687D8A006FD2A75 /* EpubWiFiTransferViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = EpubWiFiTransferViewController.h; sourceTree = "<group>"; };
+		3C29C388D7CA4A8D3E5F577E /* EpubPDFReaderViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = EpubPDFReaderViewController.m; sourceTree = "<group>"; };
+		42A4BDC4AA24AF9FAE7D09A3 /* EpubLibraryManager.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = EpubLibraryManager.h; sourceTree = "<group>"; };
 		521316AF1E78F0C500E1634C /* EpubBook.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = EpubBook.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		521316B31E78F0C500E1634C /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
 		521316B51E78F0C500E1634C /* AppDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AppDelegate.h; sourceTree = "<group>"; };
@@ -305,6 +317,14 @@
 		521317EF1E78F2F000E1634C /* libsqlite3.0.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libsqlite3.0.tbd; path = usr/lib/libsqlite3.0.tbd; sourceTree = SDKROOT; };
 		521317F11E78F2F800E1634C /* libxml2.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libxml2.tbd; path = usr/lib/libxml2.tbd; sourceTree = SDKROOT; };
 		521317F31E78F2FF00E1634C /* libxml2.2.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libxml2.2.tbd; path = usr/lib/libxml2.2.tbd; sourceTree = SDKROOT; };
+		585DCC7237095D347771E49D /* EpubCSS.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = EpubCSS.h; sourceTree = "<group>"; };
+		5E030CCB0DC21DAF4A60C5C0 /* EpubWiFiTransferServer.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = EpubWiFiTransferServer.m; sourceTree = "<group>"; };
+		7FAC54234A2F8C92E2EE3D99 /* EpubWiFiTransferServer.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = EpubWiFiTransferServer.h; sourceTree = "<group>"; };
+		A07BCEBD4991479EA07DF899 /* SceneDelegate.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = SceneDelegate.m; sourceTree = "<group>"; };
+		D26271ABB13DFEE5C7B94792 /* EpubWiFiTransferViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = EpubWiFiTransferViewController.m; sourceTree = "<group>"; };
+		D38CB55C6C8A124C9887DC86 /* EpubBookshelfViewController.h */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.h; path = EpubBookshelfViewController.h; sourceTree = "<group>"; };
+		E27CF6EC0CBCA40831414EE7 /* EpubCSS.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = EpubCSS.m; sourceTree = "<group>"; };
+		EEA6502DBAEE1D3934EBEB44 /* EpubBookshelfViewController.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = EpubBookshelfViewController.m; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -357,6 +377,9 @@
 				521316C01E78F0C500E1634C /* LaunchScreen.storyboard */,
 				521316C31E78F0C500E1634C /* Info.plist */,
 				521316B21E78F0C500E1634C /* Supporting Files */,
+				220D4063D68DB8F4AE48AE16 /* SceneDelegate.h */,
+				A07BCEBD4991479EA07DF899 /* SceneDelegate.m */,
+				573CAF1353682036ECFD68E8 /* Bookshelf */,
 			);
 			path = EpubBook;
 			sourceTree = "<group>";
@@ -463,6 +486,8 @@
 				5213170D1E78F20C00E1634C /* EpubReadStyle.m */,
 				5213170E1E78F20C00E1634C /* function */,
 				521317151E78F20C00E1634C /* tools */,
+				585DCC7237095D347771E49D /* EpubCSS.h */,
+				E27CF6EC0CBCA40831414EE7 /* EpubCSS.m */,
 			);
 			path = EpubParser;
 			sourceTree = "<group>";
@@ -684,6 +709,24 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		573CAF1353682036ECFD68E8 /* Bookshelf */ = {
+			isa = PBXGroup;
+			children = (
+				42A4BDC4AA24AF9FAE7D09A3 /* EpubLibraryManager.h */,
+				1B56C447B8870C871EB0D6B4 /* EpubLibraryManager.m */,
+				7FAC54234A2F8C92E2EE3D99 /* EpubWiFiTransferServer.h */,
+				5E030CCB0DC21DAF4A60C5C0 /* EpubWiFiTransferServer.m */,
+				3BD83D8FA687D8A006FD2A75 /* EpubWiFiTransferViewController.h */,
+				D26271ABB13DFEE5C7B94792 /* EpubWiFiTransferViewController.m */,
+				D38CB55C6C8A124C9887DC86 /* EpubBookshelfViewController.h */,
+				EEA6502DBAEE1D3934EBEB44 /* EpubBookshelfViewController.m */,
+				0A9F4BBB7099FD04B4A92365 /* EpubPDFReaderViewController.h */,
+				3C29C388D7CA4A8D3E5F577E /* EpubPDFReaderViewController.m */,
+			);
+			name = Bookshelf;
+			path = Bookshelf;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -756,7 +799,6 @@
 				5213179B1E78F20C00E1634C /* read_fontminus@2x.png in Resources */,
 				521317EB1E78F23E00E1634C /* 小王子.epub in Resources */,
 				521317B01E78F20C00E1634C /* read_thumb@3x.png in Resources */,
-				521317C41E78F20C00E1634C /* Info.plist in Resources */,
 				521317AC1E78F20C00E1634C /* read_progress@3x.png in Resources */,
 				5213179E1E78F20C00E1634C /* read_fontplus@3x.png in Resources */,
 				521317961E78F20C00E1634C /* icon_share@3x.png in Resources */,
@@ -855,6 +897,13 @@
 				521317BA1E78F20C00E1634C /* E_MagnifiterView.m in Sources */,
 				521317C71E78F20C00E1634C /* MASConstraint.m in Sources */,
 				5213178C1E78F20C00E1634C /* EpubControlNavigationBar.m in Sources */,
+				60F0C6745EE517E63629A287 /* SceneDelegate.m in Sources */,
+				95D74E861BAE09FDF4E82602 /* EpubLibraryManager.m in Sources */,
+				9AAF22E8A76A74E79ABB4BA1 /* EpubWiFiTransferServer.m in Sources */,
+				3DFBC41A6E4C66B559A77597 /* EpubWiFiTransferViewController.m in Sources */,
+				51DC9CFB45E559F54B47AD18 /* EpubBookshelfViewController.m in Sources */,
+				076696ED6857AADF086DCE33 /* EpubPDFReaderViewController.m in Sources */,
+				F886366DCC768D28432797E2 /* EpubCSS.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -912,7 +961,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
@@ -953,7 +1002,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 10.2;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = iphoneos;
 				VALIDATE_PRODUCT = YES;
